@@ -1,0 +1,50 @@
+version: "3.8"
+
+services:
+  backend:
+    build: ./backend
+    container_name: mediai-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://mediai:mediai_password@db:5432/mediai_db
+      - SECRET_KEY=3fbc67b36f1bca280efc93db5f86645391e459dbd46e27ab890c52eb8c27cd33
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: mediai-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: mediai-db
+    environment:
+      - POSTGRES_USER=mediai
+      - POSTGRES_PASSWORD=mediai_password
+      - POSTGRES_DB=mediai_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: mediai-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  uploads_data:
